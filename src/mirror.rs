@@ -70,7 +70,7 @@ pub fn start() {
 }
 
 fn run(generation: u64) -> windows::core::Result<()> {
-    use windows::Media::Capture::{MediaCapture, MediaCaptureInitializationSettings, StreamingCaptureMode};
+    use windows::Media::Capture::{MediaCapture, MediaCaptureInitializationSettings, MediaCaptureMemoryPreference, StreamingCaptureMode};
     use windows::Media::Capture::Frames::{MediaFrameSourceGroup, MediaFrameSourceKind, MediaFrameReaderStartStatus};
     use windows::Media::MediaProperties::MediaEncodingSubtypes;
     use windows::Foundation::TypedEventHandler;
@@ -100,13 +100,35 @@ fn run(generation: u64) -> windows::core::Result<()> {
         let camera = MediaCapture::new()?;
         let settings = MediaCaptureInitializationSettings::new()?;
         settings.SetStreamingCaptureMode(StreamingCaptureMode::Video)?;
+        settings.SetMemoryPreference(MediaCaptureMemoryPreference::Cpu)?;
         settings.SetSourceGroup(&group)?;
         camera.InitializeWithSettingsAsync(&settings)?.join()?;
         if GENERATION.load(Ordering::SeqCst) != generation { return Ok(()); }
         set_status("Webcam connected. Starting frame reader...");
         let source = camera.FrameSources()?.Lookup(&source_id)?;
+        // Prefer a modest capture size: a mirror panel does not need full sensor
+        // resolution, and copying those frames makes the entire island lag.
+        let formats = source.SupportedFormats()?;
+        let mut preferred = None;
+        for i in 0..formats.Size()? {
+            let format = formats.GetAt(i)?;
+            let video = format.VideoFormat()?;
+            let (w, h) = (video.Width()?, video.Height()?);
+            if w >= 480 && h >= 270 && w <= 1280 && h <= 720 {
+                let score = (w as i64 * h as i64 - 640 * 480).abs();
+                if preferred.as_ref().is_none_or(|(best, _)| score < *best) {
+                    preferred = Some((score, format));
+                }
+            }
+        }
+        if let Some((_, format)) = preferred {
+            let _ = source.SetFormatAsync(&format).and_then(|op| op.join());
+        }
         let subtype = MediaEncodingSubtypes::Bgra8()?;
-        let reader = camera.CreateFrameReaderWithSubtypeAsync(&source, &subtype)?.join()?;
+        let reader = match camera.CreateFrameReaderWithSubtypeAsync(&source, &subtype) {
+            Ok(op) => op.join()?,
+            Err(_) => camera.CreateFrameReaderAsync(&source)?.join()?,
+        };
         // FrameReader's realtime buffer is populated for FrameArrived
         // handlers. Polling TryAcquireLatestFrame from an unrelated thread
         // can repeatedly return no frame even when the camera is streaming.
@@ -116,7 +138,7 @@ fn run(generation: u64) -> windows::core::Result<()> {
         let token = reader.FrameArrived(&TypedEventHandler::new(move |_, _| {
             if GENERATION.load(Ordering::SeqCst) != generation { return Ok(()); }
             if let Ok(mut last) = callback_last.try_lock() {
-                if last.elapsed() < Duration::from_millis(120) { return Ok(()); }
+                if last.elapsed() < Duration::from_millis(66) { return Ok(()); }
                 *last = std::time::Instant::now();
             } else { return Ok(()); }
             if let Err(err) = read_frame(&callback_reader, generation) {

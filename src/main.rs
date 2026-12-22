@@ -3,6 +3,8 @@
 #[cfg(windows)]
 mod app;
 #[cfg(windows)]
+mod audio_helpers;
+#[cfg(windows)]
 mod glass_capture;
 #[cfg(windows)]
 mod notion;
@@ -35,8 +37,6 @@ mod mirror;
 mod transfer;
 #[cfg(windows)]
 mod converter;
-#[cfg(windows)]
-mod data_analysis;
 #[cfg(windows)]
 mod explorer_copy;
 #[cfg(windows)]

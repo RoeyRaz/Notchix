@@ -1272,27 +1272,6 @@ pub fn open(target: &str, args: &str) {
     }
 }
 
-/// Pick a local CSV or TSV file without adding a heavyweight dialog dependency.
-pub fn pick_data_file() -> Option<PathBuf> {
-use windows::Win32::UI::Controls::Dialogs::{GetOpenFileNameW, OPENFILENAMEW, OFN_FILEMUSTEXIST};
-    let mut path = [0u16; 32_768];
-    let filter: Vec<u16> = "CSV and TSV files\0*.csv;*.tsv;*.tab\0All files\0*.*\0\0".encode_utf16().collect();
-    let mut dialog = OPENFILENAMEW {
-        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
-        hwndOwner: HWND::default(),
-        lpstrFilter: PCWSTR(filter.as_ptr()),
-        lpstrFile: windows::core::PWSTR(path.as_mut_ptr()),
-        nMaxFile: path.len() as u32,
-        Flags: OFN_FILEMUSTEXIST,
-        ..Default::default()
-    };
-    unsafe {
-        if !GetOpenFileNameW(&mut dialog).as_bool() { return None; }
-    }
-    let end = path.iter().position(|c| *c == 0).unwrap_or(path.len());
-    Some(PathBuf::from(String::from_utf16_lossy(&path[..end])))
-}
-
 pub fn lock_pc() {
     unsafe {
         let _ = LockWorkStation();

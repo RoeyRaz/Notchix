@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.10 (preview)
+
+- Fixed Mirror capture on the tested USB camera, fitted its preview to the camera's aspect ratio, and improved its active refresh. The installed Windows 11 preview was confirmed visually.
+- Bundled the audio switching helpers into the app, corrected their setup message, and verified switching between two configured playback devices on one PC.
+- Removed CSV quick profile and its current setup-guide references.
+- Fixed EXE uninstall so it preserves startup entries owned by another installation and does not close an unrelated Notchix package. Silent EXE install, update, and uninstall checks preserved all settings files on the test PC.
+- Remaining 1.0 checks are tracked in `ROADMAP_1_0.md`.
+
 ## 0.13.9
 
 - Removed the experimental Notchix taskbar replacement and unverified in-game FPS overlay; Windows Explorer remains in control. Added one-time recovery for taskbar auto-hide state left by an older preview and removed an unused tray action.
@@ -9,6 +17,15 @@
 - Validated Windows MSVC tests and release build, installer build and install/uninstall smoke test, plus Linux build, tests and package smoke test in GitHub Actions.
 
 ## Unreleased (v1.0 preparation)
+
+- Local MSIX 0.13.16.3 centers Mirror using the camera frame's real aspect ratio within a 440 by 222 logical-pixel limit. The optimized build passed, the package signature was valid, and settings file hashes were unchanged after the update. The user confirmed the installed image looks correctly proportioned and sized.
+
+- Local MSIX 0.13.16.1 replaced the obsolete running Roey.NockCustom preview, which caused the reported 0x00000000 mirror screenshot. The updated package and 0.13.16.2 both installed with valid signatures and unchanged `%APPDATA%\Nock` file hashes. Version 0.13.16.2 enlarges Mirror and raises its active refresh to about 15 fps while preferring a smaller camera format to limit copy cost. The connected USB camera produced frames in a focused hardware probe; final on-screen smoothness is awaiting user confirmation.
+
+- Removed the CSV quick profile from Tools, including its dialog, worker, renderer and parser. Mirror capture now requests CPU-backed camera frames and accepts the camera's default reader format if BGRA8 is unavailable. Windows target check, 51 existing tests and release build pass. A USB camera hardware probe received live frames; the on-screen mirror view still needs visual confirmation. The audio toggle changed the playback device and restored the original. A fresh EXE installer build passed isolated install/uninstall with settings hashes unchanged. A ten-second idle sample used 0.266 CPU seconds, 109.2 MB private memory and 97.1 MB working set on this PC.
+
+- Fixed EXE uninstall removing a startup entry owned by a later MSIX or another installation, and removed its global `nock.exe` kill so it does not terminate an unrelated MSIX instance. Inno 6.7.3 compiled the installer. Silent install, versioned update and uninstall passed in a temporary directory; all 23 settings files had identical hashes afterward, startup was unchanged, and the existing MSIX remained registered. The MSIX lifecycle was not altered because version 0.13.16.0 is installed on this PC. Previously distributed installers are unchanged.
+
 
 
 - Added an in-notch drag-and-drop converter panel with native format chips, a custom progress animation, and output beside the original file. FFmpeg and FFprobe are needed for conversion; measured progress appears only when duration is available. Conversion currently covers supported audio, video, and image formats, not arbitrary files. Corrected Shelf handling for multiple drops and made “Add to Shelf” use the converted output after a successful conversion. No Windows file picker is used in the drop flow. Windows target check, release build, and existing tests pass (54 passed, 8 ignored). A local FFmpeg image-to-JPEG smoke check preserved its source; the live drag/drop panel still needs a visual check.

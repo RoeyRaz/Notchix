@@ -55,6 +55,10 @@ fn run() -> Result<()> {
             return Ok(());
         }
 
+        // Bundle audio helpers for installed and portable builds. Device
+        // selections remain separate and are never overwritten here.
+        let _ = audio_helpers::sync();
+
         // A previous experimental build could hide Explorer's taskbar. Restore
         // its saved state only after this process owns the single-instance lock.
         legacy_taskbar::restore_if_needed();
@@ -297,7 +301,6 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
     match msg {
         app::WM_NATIVE_NOTICE => a.on_native_notices(),
         app::WM_CONVERTER_UPDATE => a.on_converter_update(),
-        app::WM_DATA_PROFILE => a.on_data_profile_ready(),
         WM_TIMER => a.on_timer(wp.0),
         WM_MOUSEMOVE => a.on_mouse_move(lo(lp), hi(lp)),
         WM_MOUSELEAVE => a.on_mouse_leave(),

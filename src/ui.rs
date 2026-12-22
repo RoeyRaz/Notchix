@@ -93,7 +93,6 @@ fn page_accent(a: &App, page: Page) -> Color {
         Page::Controls => Color(0.65, 0.72, 1.0, 1.0),
         Page::Stats => Color(0.36, 0.83, 0.79, 1.0),
         Page::Power => Color(1.0, 0.62, 0.62, 1.0),
-        Page::DataAnalysis => Color(0.35, 0.78, 0.88, 1.0),
         _ => glass_accent(a),
     }
 }
@@ -1690,7 +1689,6 @@ fn draw_expanded(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             | Page::Weather
             | Page::Tasks
             | Page::Assistant
-            | Page::DataAnalysis
     ) {
         let back = Rect::new(18.0, 8.0, 80.0, 28.0);
         hits.push(Hit {
@@ -1701,7 +1699,6 @@ fn draw_expanded(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         g.text("‹ Back", back, &f.small, T1.fade(ca), Align::Center);
         let title = match a.page {
             Page::Assistant => "Quick Spotify queue",
-            Page::DataAnalysis => "CSV Quick Profile",
             Page::Processes => "Task Manager",
             Page::WindowManager => "Window Layouts",
             Page::Mirror => "Mirror",
@@ -1730,7 +1727,6 @@ fn draw_expanded(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             Page::Tasks => page_tasks(a, ca, hits),
             Page::Typing => page_typing(a, ca, hits),
             Page::Assistant => page_assistant(a, ca, hits),
-            Page::DataAnalysis => page_data_analysis(a, ca),
             _ => page_calculator(a, ca, hits),
         });
         for h in &mut hits[start..] {
@@ -1826,7 +1822,6 @@ fn draw_expanded(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         Page::Controls => "TOOLS",
         Page::Stats => "STATS",
         Page::Power => "POWER",
-        Page::DataAnalysis => "ANALYSIS",
         Page::Tasks => "FOCUS",
         Page::Calculator => "CALCULATOR",
         Page::Typing => "TYPING",
@@ -1871,7 +1866,6 @@ fn draw_expanded(a: &App, ca: f32, hits: &mut Vec<Hit>) {
         Page::Processes => page_processes(a, ca, hits),
         Page::Home => page_home(a, ca, hits),
         Page::Assistant => page_assistant(a, ca, hits),
-        Page::DataAnalysis => page_data_analysis(a, ca),
         Page::Game => {
             let (ox, oy) = ((EXP_W - crate::game::W) / 2.0, 14.0);
             if a.hub.is_playing() {
@@ -3626,7 +3620,6 @@ fn page_controls(a: &App, ca: f32, hits: &mut Vec<Hit>) {
             },
         ),
         (Act::MediaConvert, '\u{E8B7}', "File converter"),
-        (Act::DataProfileOpen, '\u{E9D2}', "CSV quick profile"),
     ];
     for (i, (act, glyph, label)) in commands.iter().enumerate() {
         let col = (i % 2) as f32;
@@ -4004,7 +3997,14 @@ fn page_weather(a: &App, ca: f32) {
 
 fn page_mirror(a: &App, ca: f32) {
     let g = &a.gfx;
-    let r = Rect::new(172.0, 5.0, 256.0, 174.0);
+    let (source_w, source_h) = a.mirror_size;
+    let (preview_w, preview_h) = if source_w > 0 && source_h > 0 {
+        let fit = (440.0 / source_w as f32).min(222.0 / source_h as f32);
+        (source_w as f32 * fit, source_h as f32 * fit)
+    } else {
+        (360.0, 222.0)
+    };
+    let r = Rect::new((EXP_W - preview_w) / 2.0, 3.0 + (222.0 - preview_h) / 2.0, preview_w, preview_h);
     g.fill_rrect(r, 18.0, SURF.fade(ca));
     if let Some(ref frame) = a.mirror_bitmap {
         // A real mirror, rather than a normal unflipped camera preview.
@@ -4022,7 +4022,7 @@ fn page_mirror(a: &App, ca: f32) {
     let label = crate::mirror::status();
     g.text(
         &label,
-        Rect::new(24.0, 183.0, EXP_W - 48.0, 20.0),
+        Rect::new(24.0, 233.0, EXP_W - 48.0, 20.0),
         &g.fonts.tiny,
         T2.fade(ca),
         Align::Center,
@@ -4226,45 +4226,6 @@ fn stat_tile(
             2.5,
             col.fade(ca),
         );
-    }
-}
-
-fn page_data_analysis(a: &App, ca: f32) {
-    let g = &a.gfx;
-    let f = &g.fonts;
-    let top = Rect::new(20.0, 8.0, 560.0, 54.0);
-    glass_card(a, top, 16.0, ca, false);
-    g.icon('\u{E9D2}', Rect::new(34.0, 20.0, 26.0, 26.0), &f.icon14, Color(0.35, 0.78, 0.88, ca));
-    g.text("Local CSV / TSV profile", Rect::new(72.0, 14.0, 340.0, 22.0), &f.body, T1.fade(ca), Align::Left);
-    g.text("Choose a table to count rows, missing cells, and numeric ranges.", Rect::new(72.0, 36.0, 470.0, 17.0), &f.tiny, T2.fade(ca), Align::Left);
-    match a.data_profile.as_ref() {
-        None => {
-            g.text("No file selected", Rect::new(28.0, 95.0, 540.0, 36.0), &f.title, T1.fade(ca), Align::Center);
-            g.text("Open Tools → CSV quick profile, then choose a .csv or .tsv file.", Rect::new(32.0, 138.0, 536.0, 30.0), &f.small, T2.fade(ca), Align::Center);
-            g.text("Runs on this PC. Input is capped at 32 MB and 250,000 rows.", Rect::new(32.0, 178.0, 536.0, 24.0), &f.tiny, T3.fade(ca), Align::Center);
-        }
-        Some(Err(message)) => {
-            g.text(message, Rect::new(28.0, 106.0, 544.0, 60.0), &f.body, T2.fade(ca), Align::Center);
-        }
-        Some(Ok(profile)) => {
-            g.text(&profile.file_name, Rect::new(26.0, 72.0, 548.0, 24.0), &f.body, T1.fade(ca), Align::Left);
-            let summary = format!("{} rows     {} columns     {} empty cells", profile.rows, profile.columns, profile.missing_cells);
-            g.text(&summary, Rect::new(26.0, 99.0, 548.0, 22.0), &f.small, Color(0.35, 0.78, 0.88, ca), Align::Left);
-            if profile.numeric.is_empty() {
-                g.text("No fully numeric columns found.", Rect::new(26.0, 140.0, 548.0, 22.0), &f.small, T2.fade(ca), Align::Left);
-            } else {
-                for (i, col) in profile.numeric.iter().take(4).enumerate() {
-                    let y = 137.0 + i as f32 * 40.0;
-                    let label = format!("{} · {} values · {} missing", col.name, col.count, col.missing);
-                    let vals = format!("min {:.3}     mean {:.3}     max {:.3}", col.min, col.mean, col.max);
-                    g.text(&label, Rect::new(26.0, y, 548.0, 19.0), &f.small, T1.fade(ca), Align::Left);
-                    g.text(&vals, Rect::new(26.0, y + 18.0, 548.0, 18.0), &f.tiny, T2.fade(ca), Align::Left);
-                }
-                if profile.numeric.len() > 4 {
-                    g.text(&format!("+ {} more numeric columns", profile.numeric.len() - 4), Rect::new(26.0, 302.0, 548.0, 18.0), &f.tiny, T3.fade(ca), Align::Left);
-                }
-            }
-        }
     }
 }
 

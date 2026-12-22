@@ -52,31 +52,22 @@ Name: "{autoprograms}\Notchix Setup Guide"; Filename: "{app}\docs\SETUP_GUIDE.ht
 Name: "{autodesktop}\Notchix"; Filename: "{app}\nock.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Nock"; ValueData: """{app}\nock.exe"""; Flags: uninsdeletevalue; Tasks: startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Nock"; ValueData: """{app}\nock.exe"""; Tasks: startup
 
 [Run]
 Filename: "{app}\docs\SETUP_GUIDE.html"; Description: "Read the Notchix setup guide"; Flags: postinstall shellexec skipifsilent
 Filename: "{app}\nock.exe"; Description: "Start Notchix now"; Flags: nowait postinstall skipifsilent
 
 [Code]
-procedure StopNotchix();
-var
-  rc: Integer;
-begin
-  Exec('taskkill.exe', '/F /IM nock.exe', '', SW_HIDE, ewWaitUntilTerminated, rc);
-end;
-
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  StopNotchix();
-  Result := '';
-end;
-
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  StartupCommand: String;
 begin
   if CurUninstallStep = usUninstall then
   begin
-    StopNotchix();
-    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Nock');
+    // A later MSIX or another install location may own this shared value.
+    if RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Nock', StartupCommand) then
+      if CompareText(StartupCommand, ExpandConstant('"{app}\nock.exe"')) = 0 then
+        RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Nock');
   end;
 end;

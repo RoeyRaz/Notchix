@@ -26,11 +26,16 @@ jobs:
           Copy-Item target\release\nock.exe "Notchix-portable-$v.exe"
       - uses: softprops/action-gh-release@v2
         with:
+          prerelease: true
           files: |
             installer/Output/Notchix-Setup-*.exe
             Notchix-portable-*.exe
           body: |
-            **Most people: download `Notchix-Setup-...exe` (the installer).** It adds Notchix to the Start menu, can start with Windows, and updates itself from the tray menu.
+            **Notchix 0.13.10 preview.** This is a tested update, not the 1.0 release. The [1.0 checklist](https://github.com/RoeyRaz/Notchix/blob/main/ROADMAP_1_0.md) lists remaining Windows integration and performance checks.
+
+            **Most people: download `Notchix-Setup-...exe` (the installer).** It adds Notchix to the Start menu and includes the setup guide.
+
+            This update repairs the mirror on the tested USB camera, keeps its image proportions, improves the audio helper setup, removes CSV quick profile, and fixes the EXE uninstall startup cleanup. The installed mirror was visually confirmed on one Windows 11 PC; other cameras still need testing.
 
             **Don't want to install? Use `Notchix-portable-...exe`.** Put it in a folder you'll keep and run it. It can update itself from the tray menu too.
 
@@ -49,6 +54,7 @@ jobs:
         run: packaging/linux/package.sh "${{ github.ref_name }}"
       - uses: softprops/action-gh-release@v2
         with:
+          prerelease: true
           files: |
             packaging/linux/out/nock_*_amd64.deb
             packaging/linux/out/nock-*-x86_64-linux.tar.gz

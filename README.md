@@ -29,7 +29,6 @@ These are crisp renders from Notchix's current UI code using illustrative demo c
 
 - Expandable top island with media controls, lyrics, calendar, activity, clipboard, shelf, tools, and system stats.
 - Windows media session integration, including Spotify playback and the optional quick Spotify queue connection.
-- Local CSV/TSV quick profile in Tools. Select a file to see row/column counts, missing cells, and numeric summaries. Files are processed locally with size and row limits.
 - Drag-and-drop file conversion for supported audio, video, and image formats when FFmpeg is available.
 - Notifications, agenda, qBittorrent progress, and optional integrations described in the setup guide.
 - Optional live glass effect. Its appearance depends on Windows capture/composition behavior and may be unavailable over some protected or accelerated windows.
@@ -55,6 +54,6 @@ See [AGENTS.md](AGENTS.md) for project conventions and the validation checklist.
 
 ## Privacy
 
-The CSV profiler does not upload or retain the selected file. Other integrations may make network requests when configured, such as calendar feed sync, qBittorrent's local Web UI, or Spotify's API. Setup details and limitations are described in the [guide](docs/SETUP_GUIDE.html).
+Integrations may make network requests when configured, such as calendar feed sync, qBittorrent's local Web UI, or Spotify's API. Setup details and limitations are described in the [guide](docs/SETUP_GUIDE.html).
 
 The repository retains its existing Linux preview builds; Windows 11 is the primary release target. Linux support receives less validation and has a smaller feature set.

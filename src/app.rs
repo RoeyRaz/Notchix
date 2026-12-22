@@ -56,7 +56,6 @@ pub const WM_SPOTIFY_DONE: u32 = 0x8000 + 44;
 /// Posted by the background Windows notification listener when new items arrive.
 pub const WM_NATIVE_NOTICE: u32 = 0x8000 + 24;
 pub const WM_CONVERTER_UPDATE: u32 = 0x8000 + 45;
-pub const WM_DATA_PROFILE: u32 = 0x8000 + 46;
 
 /// Seconds a page cross-fade takes.
 const PAGE_FADE_S: f32 = 0.24;
@@ -149,7 +148,6 @@ pub enum Page {
     Game,
     Stats,
     Power,
-    DataAnalysis,
     Processes,
     Calculator,
     Typing,
@@ -216,7 +214,6 @@ pub enum Act {
     SpotifyQueue(usize),
     SpotifyDisconnect,
     MediaConvert,
-    DataProfileOpen,
     ConverterCategory(u8),
     ConverterFormat(usize),
     ConverterStart,
@@ -493,9 +490,8 @@ pub struct App {
     pub converter_result: Option<std::result::Result<String, String>>,
     pub converter_busy: bool,
     converter_shared: Arc<Mutex<crate::converter::Snapshot>>,
-    pub data_profile: Option<std::result::Result<crate::data_analysis::Profile, String>>,
-    data_profile_result: Arc<Mutex<Option<std::result::Result<crate::data_analysis::Profile, String>>>>,
     pub mirror_bitmap: Option<ID2D1Bitmap>,
+    pub mirror_size: (u32, u32),
     pub mirror_seq: u64,
     /// a file is being dragged over the notch
     pub shelf_hover: bool,
@@ -750,9 +746,8 @@ impl App {
             converter_result: None,
             converter_busy: false,
             converter_shared: Arc::new(Mutex::new(crate::converter::Snapshot::default())),
-            data_profile: None,
-            data_profile_result: Arc::new(Mutex::new(None)),
             mirror_bitmap: None,
+            mirror_size: (0, 0),
             mirror_seq: 0,
             shelf_hover: false,
             shelf_auto_open: false,
@@ -1340,7 +1335,7 @@ impl App {
                 Page::Home | Page::Weather => 3000,
                 Page::Stats | Page::Processes | Page::Activity => 1000,
                 Page::Apps if self.picking && (self.app_list.is_none() || self.app_loading) => 33,
-                Page::Mirror => 160,
+                Page::Mirror => 66,
                 _ => 0,
             }
         } else {
@@ -2448,7 +2443,6 @@ impl App {
             },
             Act::GlassToggle => self.toggle_glass(),
             Act::MediaConvert => self.open_converter(),
-            Act::DataProfileOpen => self.choose_data_profile(),
             Act::ConverterCategory(group) => {
                 if !self.converter_busy {
                     self.converter_group = group.min(2);
@@ -2918,6 +2912,7 @@ impl App {
             Page::Mirror => {
                 if let Some(frame) = crate::mirror::latest_if_new(self.mirror_seq) {
                     self.mirror_seq = frame.seq;
+                    self.mirror_size = if frame.pixels.is_empty() { (0, 0) } else { (frame.width, frame.height) };
                     self.mirror_bitmap = if frame.pixels.is_empty() { None } else {
                         self.gfx.bitmap_from_bgra(frame.width, frame.height, &frame.pixels).ok()
                     };
@@ -3705,47 +3700,6 @@ impl App {
             }
             if self.anim_ms != 16 { self.render(); }
         }
-    }
-
-    fn open_data_profile_picker(&mut self) {
-        unsafe { self.prev_fg = GetForegroundWindow(); }
-        self.pinned = false;
-        if !self.expanded { self.set_expanded(true); }
-        self.select_page(Page::DataAnalysis);
-        self.render();
-        self.make_activatable(true);
-        unsafe { let _ = SetForegroundWindow(self.hwnd); }
-        let path = sys::pick_data_file();
-        self.make_activatable(false);
-        if !self.prev_fg.0.is_null() && self.prev_fg != self.hwnd {
-            unsafe { let _ = SetForegroundWindow(self.prev_fg); }
-        }
-        self.prev_fg = HWND::default();
-        if let Some(path) = path {
-            self.data_profile = None;
-            let shared: Arc<Mutex<Option<std::result::Result<crate::data_analysis::Profile, String>>>> = Arc::new(Mutex::new(None));
-            let result = shared.clone();
-            let hwnd = self.hwnd.0 as isize;
-            std::thread::spawn(move || {
-                let value = crate::data_analysis::profile(&path);
-                if let Ok(mut slot) = result.lock() { *slot = Some(value); }
-                unsafe { let _ = PostMessageW(Some(HWND(hwnd as *mut _)), WM_DATA_PROFILE, WPARAM(0), LPARAM(0)); }
-            });
-            self.data_profile = Some(Err("Profiling file…".into()));
-            self.data_profile_result = shared;
-        }
-        self.render();
-    }
-
-    pub fn on_data_profile_ready(&mut self) {
-        if let Ok(mut result) = self.data_profile_result.lock() {
-            if let Some(profile) = result.take() { self.data_profile = Some(profile); }
-        }
-        self.render();
-    }
-
-    pub fn choose_data_profile(&mut self) {
-        self.open_data_profile_picker();
     }
 
     fn converter_to_shelf(&mut self) {

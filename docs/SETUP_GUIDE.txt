@@ -14,8 +14,7 @@ FIRST RUN
    buddy and other preferences.
 3. Click the notch to open its pages. Choose Media, Activity, Agenda, Shelf,
    Tools, Stats, and other pages from the icon rail.
-4. Settings and tokens stay under %APPDATA%\Nock for compatibility. The
-   local CSV quick profile does not upload or save the selected data file.
+4. Settings and tokens stay under %APPDATA%\Nock for compatibility.
 
 SPOTIFY QUICK QUEUE
 -------------------
